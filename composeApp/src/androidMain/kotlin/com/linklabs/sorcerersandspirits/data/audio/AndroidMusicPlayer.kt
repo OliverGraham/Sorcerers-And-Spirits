@@ -31,7 +31,7 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
         val incoming = createPlayer(track = track)
         currentTrack = track
         currentPlayer = incoming
-        fadeIn(outgoing = outgoing, incoming = incoming)
+        switchTrack(outgoing = outgoing, incoming = incoming)
     }
 
     override fun stop() {
@@ -43,7 +43,7 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
 
     override fun setMuted(isMuted: Boolean) {
         this.isMuted = isMuted
-        currentPlayer?.volume = if (isMuted) SILENT else FULL_VOLUME
+        currentPlayer?.volume = activeVolume()
     }
 
     override fun release() {
@@ -58,22 +58,18 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
             MediaItem.fromUri("asset:///$AUDIO_ASSET_DIRECTORY/${track.assetFileName}"),
         )
         repeatMode = Player.REPEAT_MODE_ONE
-        volume = SILENT
+        volume = activeVolume()
+        playWhenReady = false
         prepare()
-        playWhenReady = true
     }
 
-    private fun fadeIn(outgoing: ExoPlayer?, incoming: ExoPlayer) {
+    private fun switchTrack(outgoing: ExoPlayer?, incoming: ExoPlayer) {
         fadeJob?.cancel()
         fadeJob =
             scope.launch {
-                repeat(times = CROSS_FADE_STEPS) { step ->
-                    val fraction = step.toFadeFraction()
-                    incoming.volume = getIncomingVolumeOrMuted(fadeFraction = fraction)
-                    outgoing?.volume = getOutgoingVolumeOrMuted(fadeFraction = fraction)
-                    delay(timeMillis = FADE_TIME_MILLIS)
-                }
+                fadeOut(player = outgoing)
                 outgoing?.release()
+                incoming.playWhenReady = true
             }
     }
 
@@ -82,31 +78,34 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
         fadeJob?.cancel()
         fadeJob =
             scope.launch {
-                repeat(times = CROSS_FADE_STEPS) { step ->
-                    val fraction = step.toFadeFraction()
-                    outgoing.volume = getOutgoingVolumeOrMuted(fadeFraction = fraction)
-                    delay(timeMillis = FADE_TIME_MILLIS)
-                }
+                fadeOut(player = outgoing)
                 outgoing.release()
             }
     }
 
-    private fun Int.toFadeFraction() = (this + 1).toFloat() / CROSS_FADE_STEPS
-
-    private fun getIncomingVolumeOrMuted(fadeFraction: Float) = if (isMuted) SILENT else fadeFraction
-
-    private fun getOutgoingVolumeOrMuted(fadeFraction: Float) = if (isMuted) {
-        SILENT
-    } else {
-        FULL_VOLUME -
-            fadeFraction
+    private suspend fun fadeOut(player: ExoPlayer?) {
+        if (player == null) return
+        repeat(times = FADE_STEPS) { step ->
+            player.volume = getFadeOutVolume(step = step)
+            delay(timeMillis = FADE_TIME_MILLIS)
+        }
+        player.volume = SILENT
     }
 
+    private fun getFadeOutVolume(step: Int): Float {
+        if (isMuted) return SILENT
+        return FULL_VOLUME - step.toFadeFraction()
+    }
+
+    private fun Int.toFadeFraction() = (this + 1).toFloat() / FADE_STEPS
+
+    private fun activeVolume(): Float = if (isMuted) SILENT else FULL_VOLUME
+
     companion object {
-        private const val CROSS_FADE_MILLIS = 800L
-        private const val CROSS_FADE_STEPS = 20
+        private const val FADE_OUT_MILLIS = 800L
+        private const val FADE_STEPS = 20
         private const val FULL_VOLUME = 1f
         private const val SILENT = 0f
-        private const val FADE_TIME_MILLIS = CROSS_FADE_MILLIS / CROSS_FADE_STEPS
+        private const val FADE_TIME_MILLIS = FADE_OUT_MILLIS / FADE_STEPS
     }
 }

@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import platform.AVFAudio.AVAudioPlayer
 import platform.Foundation.NSURL
 
-private const val CROSS_FADE_SECONDS = 0.8
-private const val CROSS_FADE_MILLIS = 800L
+private const val FADE_OUT_SECONDS = 0.8
+private const val FADE_OUT_MILLIS = 800L
 private const val LOOP_FOREVER = -1L
 private const val FULL_VOLUME = 1f
 private const val SILENT = 0f
@@ -42,11 +42,10 @@ class IosMusicPlayer : MusicPlayer {
         currentPlayer = incoming
 
         incoming.numberOfLoops = LOOP_FOREVER
-        incoming.volume = SILENT
+        incoming.volume = activeVolume()
         incoming.prepareToPlay()
-        incoming.play()
 
-        crossFade(outgoing = outgoing, incoming = incoming)
+        switchTrack(outgoing = outgoing, incoming = incoming)
     }
 
     override fun stop() {
@@ -55,7 +54,7 @@ class IosMusicPlayer : MusicPlayer {
         currentPlayer = null
         if (outgoing == null) return
 
-        outgoing.setVolume(volume = SILENT, fadeDuration = CROSS_FADE_SECONDS)
+        outgoing.setVolume(volume = SILENT, fadeDuration = FADE_OUT_SECONDS)
         stopAfterFade(outgoing = outgoing)
     }
 
@@ -71,10 +70,20 @@ class IosMusicPlayer : MusicPlayer {
         currentTrack = null
     }
 
-    private fun crossFade(outgoing: AVAudioPlayer?, incoming: AVAudioPlayer) {
-        incoming.setVolume(volume = activeVolume(), fadeDuration = CROSS_FADE_SECONDS)
-        outgoing?.setVolume(volume = SILENT, fadeDuration = CROSS_FADE_SECONDS)
-        stopAfterFade(outgoing = outgoing)
+    private fun switchTrack(outgoing: AVAudioPlayer?, incoming: AVAudioPlayer) {
+        fadeJob?.cancel()
+        if (outgoing == null) {
+            incoming.play()
+            return
+        }
+
+        outgoing.setVolume(volume = SILENT, fadeDuration = FADE_OUT_SECONDS)
+        fadeJob =
+            scope.launch {
+                delay(timeMillis = FADE_OUT_MILLIS)
+                outgoing.stop()
+                incoming.play()
+            }
     }
 
     private fun stopAfterFade(outgoing: AVAudioPlayer?) {
@@ -82,7 +91,7 @@ class IosMusicPlayer : MusicPlayer {
         fadeJob?.cancel()
         fadeJob =
             scope.launch {
-                delay(timeMillis = CROSS_FADE_MILLIS)
+                delay(timeMillis = FADE_OUT_MILLIS)
                 outgoing.stop()
             }
     }

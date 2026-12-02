@@ -725,20 +725,15 @@ and finally surface them (SS-064 ProfileScreen, SS-065 Leaderboard).
   audio-focus/ducking), SS-221 (RemoteConfig music-URL override). Related: SS-068 (UI/animation
   overhaul), SS-025 (Arena message events).
 
-### SS-217 — Audio catalog entries + bundled asset files
+### SS-313 — SFX catalog entries + bundled WAV assets
 
 - [ ] Not completed
-- **Goal:** Populate the SS-134 audio foundation with real content. Add `MusicTrack` /
-  `SoundEffect` implementations (each a `data object` overriding `assetFileName`) and drop the
-  encoded
-  files: SFX as 44.1 kHz / 16-bit mono WAV, music as 44.1 kHz stereo ~128–160 kbps VBR AAC in an
-  `.m4a` container (gapless-loop metadata intact). Android SFX resolve from `androidMain` assets
-  under
-  `assets/audio/`; Android music loads via the `asset:///audio/…` URI; iOS resolves both from the
-  app
-  bundle via `NSBundle`. Prep assets to the correct format/size before committing, per
-  [[downsample-figma-raster-assets]] discipline.
-- **Related:** SS-134 (foundation).
+- **Goal:** SFX half carved out of SS-217 (music half shipped). Add `SoundEffect` implementations
+  (each a `data object` overriding `assetFileName`) and drop the encoded files as 44.1 kHz /
+  16-bit mono WAV. Android SFX resolve from `androidMain` assets under `assets/audio/`; iOS
+  resolves from the app bundle via `NSBundle`. Prep assets to the correct format/size before
+  committing, per [[downsample-figma-raster-assets]] discipline.
+- **Related:** SS-134 (foundation), SS-217 (music half, done).
 
 ### SS-218 — Trigger SFX from Arena combat events
 
@@ -747,15 +742,7 @@ and finally surface them (SS-064 ProfileScreen, SS-065 Leaderboard).
   (e.g. hit landing, armor break, K.O., dice settling). Inject the player via Koin and keep all
   triggering in the UI/state layer, never in Domain combat logic ([[domain-is-source-of-truth]],
   [[message-log-is-passive]]). Arena messages map ~1:1 to events (SS-025/SS-068).
-- **Related:** SS-134 (foundation), SS-217 (needs catalog entries + assets).
-
-### SS-219 — Drive background music + cross-fade from navigation
-
-- [ ] Not completed
-- **Goal:** Call `MusicPlayer.play(track = …)` / `stop()` from navigation so entering/leaving a
-  screen cross-fades the active track. Map each screen/route to its `MusicTrack`. Respect
-  lifecycle: pause/duck on backgrounding and clean up on disposal.
-- **Related:** SS-134 (foundation), SS-217 (needs catalog entries + assets).
+- **Related:** SS-134 (foundation), SS-313 (needs SFX catalog entries + assets).
 
 ### SS-220 — Mute/volume setting + audio-focus/ducking polish
 

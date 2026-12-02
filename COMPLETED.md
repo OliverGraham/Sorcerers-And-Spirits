@@ -1656,4 +1656,16 @@ Active work is in [BACKLOG.md](BACKLOG.md).
   is now `isActing || playedAnimationCount < ArenaScreenState.animationCount` (sequencer play/idle
   lifecycle vs. a count mapped once from messages), and the SS-181 double-dispatch guard keys on the
   whole `ArenaState.Combat` instead of `messages.lastOrNull()?.id`; message log stays passive.
+
+## Audio
+
+- **SS-217** — Audio catalog entries + bundled music assets (music half): Added `TavernTheme` /
+  `TimeToPonder` `MusicTrack` entries and bundled both tracks on Android (`assets/audio/`) and iOS
+  (synchronized folder). Switched the music format from AAC `.m4a` to lossless FLAC so loops are
+  seamless (no encoder-priming pop on restart). SFX half carved out to SS-313.
+- **SS-219** — Drive background music from navigation: `Route.musicTrack()` maps every route to its
+  track (SettingsDrawer routes → `TimeToPonder`, Tavern + Arena → `TavernTheme`) and
+  `NavigationDisplay` plays it on route change. Track switching now fades the outgoing track fully to
+  silence, then starts the new track from the beginning at full volume (sequential, not a
+  cross-fade). Background-ducking deferred to SS-220.
   Related: SS-215, SS-181, message-log-is-passive.

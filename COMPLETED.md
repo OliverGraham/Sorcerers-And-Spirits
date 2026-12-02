@@ -657,6 +657,10 @@ Active work is in [BACKLOG.md](BACKLOG.md).
 
 ## Data layer
 
+- **SS-312** — Relax Firebase security rules to auth-only: Drop owner/self scoping and the Firestore
+  catch-all deny so any signed-in user can read/write everything (RTDB + Firestore), matching the
+  no-stakes portfolio scope and stopping permission-denied exceptions on cross-user writes (e.g.
+  marking a challenged traveler Busy). Deployed to prod.
 - **SS-038** — Determine if IOSNullableStringSerializer is needed: Decide whether this serializer is
   required; keep with justification or delete.
 - **SS-039** — Unique user-names collection: Implement a names collection to enforce unique display

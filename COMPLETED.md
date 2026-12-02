@@ -1669,3 +1669,11 @@ Active work is in [BACKLOG.md](BACKLOG.md).
   silence, then starts the new track from the beginning at full volume (sequential, not a
   cross-fade). Background-ducking deferred to SS-220.
   Related: SS-215, SS-181, message-log-is-passive.
+
+## Splash
+
+- **SS-314** — Make the game splash logo float with magical presence: replaced the flat logo with a
+  pulsing class-color aura, a comet trail of white-hot magic motes that streams up during the rise
+  and settles into a surrounding halo, a blurred bloom hugging the logo, and a gentle float bob. Also
+  reorganized the `splash` package into `game/` and `linklabs/` sub-packages with `SplashPhase` and
+  the `SplashGate`/`SplashScreen` dispatcher shared at the top.

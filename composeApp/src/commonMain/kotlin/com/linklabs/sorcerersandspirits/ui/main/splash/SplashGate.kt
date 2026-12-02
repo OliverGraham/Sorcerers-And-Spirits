@@ -17,8 +17,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.linklabs.sorcerersandspirits.ui.main.splash.game.GameSplash
+import com.linklabs.sorcerersandspirits.ui.main.splash.linklabs.LinkLabsBeaker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -71,6 +74,19 @@ internal fun SplashGate(
             ) { currentPhase ->
                 SplashScreen(phase = currentPhase, modifier = Modifier.fillMaxSize())
             }
+        }
+    }
+}
+
+@Composable
+private fun SplashScreen(phase: SplashPhase, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier.fillMaxSize().background(color = Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (phase) {
+            SplashPhase.LinkLabs -> LinkLabsBeaker()
+            SplashPhase.Game -> GameSplash()
         }
     }
 }

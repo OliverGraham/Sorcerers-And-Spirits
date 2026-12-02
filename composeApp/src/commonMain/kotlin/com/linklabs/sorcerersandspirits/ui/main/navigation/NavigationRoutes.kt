@@ -70,15 +70,16 @@ internal val navigationRoutesConfiguration = SavedStateConfiguration {
 }
 
 internal fun Route.musicTrack(): MusicTrack = when (this) {
-    is Route.ArenaScreen -> MusicTrack.ArenaBattle
-
-    is Route.TavernScreen,
     is Route.ProfileScreen,
     is Route.PlayerProfileScreen,
     is Route.LeaderboardScreen,
     is Route.AchievementsScreen,
     is Route.GameRulesScreen,
     is Route.CreditsScreen,
+    -> MusicTrack.TimeToPonder
+
+    is Route.TavernScreen,
+    is Route.ArenaScreen,
     -> MusicTrack.TavernTheme
 }
 

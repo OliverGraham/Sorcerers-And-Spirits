@@ -1677,3 +1677,11 @@ Active work is in [BACKLOG.md](BACKLOG.md).
   and settles into a surrounding halo, a blurred bloom hugging the logo, and a gentle float bob. Also
   reorganized the `splash` package into `game/` and `linklabs/` sub-packages with `SplashPhase` and
   the `SplashGate`/`SplashScreen` dispatcher shared at the top.
+
+- **SS-315** — Smooth out app startup (splash jank + first-play audio crackle). `SplashGate` now
+  portions the cold-start load: content composes only once past splash 1, and the Tavern track is
+  prewarmed/prepared and started before the game-splash logo rise (gated via `shouldRise`). Audio
+  layer hardened: media3 1.5.1→1.11.1, `AudioAttributes(USAGE_MEDIA/CONTENT_TYPE_MUSIC)` + focus,
+  silent output prewarm, and `prepare()`/`play()` split; continuous animation clocks read in the
+  draw/layer phase instead of composition. Reverted SS-314's per-frame aura/motes and float bob on
+  the game splash (the jank source) back to a clean logo rise + settle with lightning and bloom.

@@ -1,9 +1,14 @@
 package com.linklabs.sorcerersandspirits.data.audio
 
 import android.content.Context
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.SilenceMediaSource
 import com.linklabs.sorcerersandspirits.domain.audio.MusicPlayer
 import com.linklabs.sorcerersandspirits.domain.audio.MusicTrack
 import kotlinx.coroutines.CoroutineScope
@@ -13,25 +18,96 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 
+private val MUSIC_AUDIO_ATTRIBUTES =
+    AudioAttributes.Builder()
+        .setUsage(C.USAGE_MEDIA)
+        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+        .build()
+
+@UnstableApi
 class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
 
     private val scope = CoroutineScope(context = Dispatchers.Main + SupervisorJob())
 
     private var currentTrack: MusicTrack? = null
     private var currentPlayer: ExoPlayer? = null
+    private var warmUpPlayer: ExoPlayer? = null
     private var fadeJob: Job? = null
     private var isMuted = false
 
+    override fun prewarm() {
+        val isAlreadyWarming = warmUpPlayer != null
+        if (isAlreadyWarming) return
+        warmUpPlayer =
+            ExoPlayer.Builder(context)
+                .setAudioAttributes(MUSIC_AUDIO_ATTRIBUTES, false)
+                .build()
+                .apply {
+                    setMediaSource(SilenceMediaSource(WARM_UP_SILENCE_DURATION_MICROS))
+                    volume = SILENT
+                    playWhenReady = true
+                    prepare()
+                }
+    }
+
+    private fun stopWarmUp() {
+        warmUpPlayer?.release()
+        warmUpPlayer = null
+    }
+
+    override suspend fun prepare(track: MusicTrack) {
+        val isAlreadyLoaded = currentTrack != null
+        if (isAlreadyLoaded) return
+
+        val incoming = createPlayer(track = track)
+        currentTrack = track
+        currentPlayer = incoming
+        awaitReady(player = incoming)
+    }
+
     override fun play(track: MusicTrack) {
-        val isAlreadyPlaying = track == currentTrack
-        if (isAlreadyPlaying) return
+        val isAlreadyCurrent = track == currentTrack
+        if (isAlreadyCurrent) {
+            currentPlayer?.playWhenReady = true
+            stopWarmUp()
+            return
+        }
 
         val outgoing = currentPlayer
         val incoming = createPlayer(track = track)
         currentTrack = track
         currentPlayer = incoming
         switchTrack(outgoing = outgoing, incoming = incoming)
+    }
+
+    private suspend fun awaitReady(player: ExoPlayer) {
+        val isReady = player.playbackState == Player.STATE_READY
+        if (isReady) return
+        suspendCancellableCoroutine { continuation ->
+            val listener =
+                object : Player.Listener {
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        val isReady = playbackState == Player.STATE_READY
+                        val hasEnded = playbackState == Player.STATE_ENDED
+                        val hasSettled = isReady || hasEnded
+                        if (hasSettled && continuation.isActive) {
+                            player.removeListener(this)
+                            continuation.resumeWith(Result.success(Unit))
+                        }
+                    }
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        if (continuation.isActive) {
+                            player.removeListener(this)
+                            continuation.resumeWith(Result.success(Unit))
+                        }
+                    }
+                }
+            player.addListener(listener)
+            continuation.invokeOnCancellation { player.removeListener(listener) }
+        }
     }
 
     override fun stop() {
@@ -51,17 +127,20 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
         currentPlayer?.release()
         currentPlayer = null
         currentTrack = null
+        stopWarmUp()
     }
 
-    private fun createPlayer(track: MusicTrack): ExoPlayer = ExoPlayer.Builder(context).build().apply {
-        setMediaItem(
-            MediaItem.fromUri("asset:///$AUDIO_ASSET_DIRECTORY/${track.assetFileName}"),
-        )
-        repeatMode = Player.REPEAT_MODE_ONE
-        volume = activeVolume()
-        playWhenReady = false
-        prepare()
-    }
+    private fun createPlayer(track: MusicTrack): ExoPlayer = ExoPlayer.Builder(context)
+        .setAudioAttributes(MUSIC_AUDIO_ATTRIBUTES, true)
+        .build().apply {
+            setMediaItem(
+                MediaItem.fromUri("asset:///$AUDIO_ASSET_DIRECTORY/${track.assetFileName}"),
+            )
+            repeatMode = Player.REPEAT_MODE_ONE
+            volume = activeVolume()
+            playWhenReady = false
+            prepare()
+        }
 
     private fun switchTrack(outgoing: ExoPlayer?, incoming: ExoPlayer) {
         fadeJob?.cancel()
@@ -70,6 +149,7 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
                 fadeOut(player = outgoing)
                 outgoing?.release()
                 incoming.playWhenReady = true
+                stopWarmUp()
             }
     }
 
@@ -107,5 +187,6 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
         private const val FULL_VOLUME = 1f
         private const val SILENT = 0f
         private const val FADE_TIME_MILLIS = FADE_OUT_MILLIS / FADE_STEPS
+        private const val WARM_UP_SILENCE_DURATION_MICROS = 30_000_000L
     }
 }

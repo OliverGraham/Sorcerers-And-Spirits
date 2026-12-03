@@ -20,39 +20,70 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.linklabs.sorcerersandspirits.domain.audio.MusicPlayer
+import com.linklabs.sorcerersandspirits.domain.audio.MusicTrack
 import com.linklabs.sorcerersandspirits.ui.main.splash.game.GameSplash
 import com.linklabs.sorcerersandspirits.ui.main.splash.linklabs.LinkLabsBeaker
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.koin.compose.koinInject
 
 private const val PHASE_CROSSFADE_LABEL = "splashGatePhaseCrossfade"
 private const val CROSSFADE_DURATION_MILLIS = 1000
 private const val LINK_LABS_MIN_DURATION_MILLIS = 1400L
 private const val GAME_MIN_DURATION_MILLIS = 5000L
+private const val GAME_LOGO_RISE_MILLIS = 2000L
+private const val AUDIO_SETTLE_BEFORE_RISE_MILLIS = 1200L
+private const val PREPARE_MUSIC_TIMEOUT_MILLIS = 4000L
 
 @Composable
 internal fun SplashGate(
     canRevealContent: Boolean,
     modifier: Modifier = Modifier,
+    musicPlayer: MusicPlayer = koinInject(),
     content: @Composable (isContentRevealed: Boolean) -> Unit,
 ) {
     var isSplashVisible by remember { mutableStateOf(value = true) }
     var isContentRevealed by remember { mutableStateOf(value = false) }
+    var hasContentStartedLoading by remember { mutableStateOf(value = false) }
+    var hasAudioStarted by remember { mutableStateOf(value = false) }
     var phase by remember { mutableStateOf(value = SplashPhase.LinkLabs) }
     val latestCanRevealContent = rememberUpdatedState(newValue = canRevealContent)
 
     LaunchedEffect(key1 = Unit) {
+        val introTrack = MusicTrack.TavernTheme
+        musicPlayer.prewarm()
+        launch {
+            withTimeoutOrNull(timeMillis = PREPARE_MUSIC_TIMEOUT_MILLIS) {
+                musicPlayer.prepare(track = introTrack)
+            }
+        }
         delay(timeMillis = LINK_LABS_MIN_DURATION_MILLIS)
         phase = SplashPhase.Game
-        delay(timeMillis = GAME_MIN_DURATION_MILLIS)
-        snapshotFlow { latestCanRevealContent.value }.first { canReveal -> canReveal }
+        delay(timeMillis = CROSSFADE_DURATION_MILLIS.toLong())
+        musicPlayer.play(track = introTrack)
+        delay(timeMillis = AUDIO_SETTLE_BEFORE_RISE_MILLIS)
+        hasAudioStarted = true
+        coroutineScope {
+            launch { delay(timeMillis = GAME_MIN_DURATION_MILLIS) }
+            launch {
+                delay(timeMillis = GAME_LOGO_RISE_MILLIS)
+                hasContentStartedLoading = true
+                snapshotFlow { latestCanRevealContent.value }.first { canReveal -> canReveal }
+            }
+        }
         isSplashVisible = false
         delay(timeMillis = CROSSFADE_DURATION_MILLIS.toLong())
         isContentRevealed = true
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        content(isContentRevealed)
+        if (hasContentStartedLoading) {
+            content(isContentRevealed)
+        }
         AnimatedVisibility(
             visible = isSplashVisible,
             enter = EnterTransition.None,
@@ -72,21 +103,25 @@ internal fun SplashGate(
                 ),
                 label = PHASE_CROSSFADE_LABEL,
             ) { currentPhase ->
-                SplashScreen(phase = currentPhase, modifier = Modifier.fillMaxSize())
+                SplashScreen(
+                    phase = currentPhase,
+                    shouldStartLogoRise = hasAudioStarted,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun SplashScreen(phase: SplashPhase, modifier: Modifier = Modifier) {
+private fun SplashScreen(phase: SplashPhase, shouldStartLogoRise: Boolean, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier.fillMaxSize().background(color = Color.Black),
         contentAlignment = Alignment.Center,
     ) {
         when (phase) {
             SplashPhase.LinkLabs -> LinkLabsBeaker()
-            SplashPhase.Game -> GameSplash()
+            SplashPhase.Game -> GameSplash(shouldRise = shouldStartLogoRise)
         }
     }
 }

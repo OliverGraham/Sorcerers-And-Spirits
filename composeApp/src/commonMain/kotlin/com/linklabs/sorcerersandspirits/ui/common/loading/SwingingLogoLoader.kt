@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.LongState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -91,10 +92,8 @@ internal fun ClassColorGlowBackground(
                 .background(brush = Brush.radialGradient(colors = listOf(innerColor, outerColor))),
         )
         if (style.hasLightning) {
-            val strike = (millis % LIGHTNING_STRIKE_MILLIS).toFloat() / LIGHTNING_STRIKE_MILLIS
             ElectricBolts(
-                boltColor = innerColor,
-                strike = strike,
+                gradients = gradients,
                 alpha = visibility,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -110,12 +109,8 @@ internal fun ClassColorLightningBurst(
     intensity: Float = 1f,
 ) {
     val gradients = remember { classFamilyGradients() }
-    val millis = sharedAnimationMillis()
-    val boltColor = cyclingClassGradient(gradients = gradients, millis = millis).innerColor
-    val strike = (millis % LIGHTNING_STRIKE_MILLIS).toFloat() / LIGHTNING_STRIKE_MILLIS
     ElectricBolts(
-        boltColor = boltColor,
-        strike = strike,
+        gradients = gradients,
         alpha = alpha,
         modifier = modifier,
         originFraction = originFraction,
@@ -144,6 +139,12 @@ internal fun SwingingLogo(style: SwingingLogoStyle, modifier: Modifier = Modifie
 
 @Composable
 private fun sharedAnimationMillis(): Long {
+    sharedAnimationClock()
+    return sharedAnimationMillisState.longValue
+}
+
+@Composable
+private fun sharedAnimationClock(): LongState {
     LaunchedEffect(key1 = Unit) {
         while (true) {
             withInfiniteAnimationFrameMillis { frameTimeMillis ->
@@ -151,13 +152,12 @@ private fun sharedAnimationMillis(): Long {
             }
         }
     }
-    return sharedAnimationMillisState.longValue
+    return sharedAnimationMillisState
 }
 
 @Composable
 private fun ElectricBolts(
-    boltColor: Color,
-    strike: Float,
+    gradients: List<ClassGradient>,
     alpha: Float,
     modifier: Modifier = Modifier,
     originFraction: Offset = Offset(x = 0.5f, y = 0.5f),
@@ -165,8 +165,12 @@ private fun ElectricBolts(
 ) {
     val bolts = remember { electricBolts() }
     val boltPaths = remember { List(size = BOLT_COUNT) { Path() } }
+    val clock = sharedAnimationClock()
 
     Canvas(modifier = modifier) {
+        val millis = clock.longValue
+        val strike = (millis % LIGHTNING_STRIKE_MILLIS).toFloat() / LIGHTNING_STRIKE_MILLIS
+        val boltColor = cyclingClassGradient(gradients = gradients, millis = millis).innerColor
         val coreWidth = size.minDimension * 0.004f * intensity
         val glowWidth = size.minDimension * 0.018f * intensity
         val jitterAmplitude = size.minDimension * BOLT_JITTER_FRACTION

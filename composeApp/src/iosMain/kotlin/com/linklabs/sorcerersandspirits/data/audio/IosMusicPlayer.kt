@@ -29,9 +29,30 @@ class IosMusicPlayer : MusicPlayer {
     private var fadeJob: Job? = null
     private var isMuted = false
 
+    override fun prewarm() {
+    }
+
+    override suspend fun prepare(track: MusicTrack) {
+        val isAlreadyLoaded = currentTrack != null
+        if (isAlreadyLoaded) return
+
+        val path = bundlePathForAudioAsset(assetFileName = track.assetFileName) ?: return
+        val incoming =
+            AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path = path), error = null)
+        incoming.numberOfLoops = LOOP_FOREVER
+        incoming.volume = activeVolume()
+        incoming.prepareToPlay()
+
+        currentTrack = track
+        currentPlayer = incoming
+    }
+
     override fun play(track: MusicTrack) {
-        val isAlreadyPlaying = track == currentTrack
-        if (isAlreadyPlaying) return
+        val isAlreadyCurrent = track == currentTrack
+        if (isAlreadyCurrent) {
+            currentPlayer?.play()
+            return
+        }
 
         val path = bundlePathForAudioAsset(assetFileName = track.assetFileName) ?: return
         val incoming =

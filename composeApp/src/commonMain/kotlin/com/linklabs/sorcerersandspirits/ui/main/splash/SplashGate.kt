@@ -3,6 +3,7 @@ package com.linklabs.sorcerersandspirits.ui.main.splash
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
@@ -16,6 +17,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import com.linklabs.sorcerersandspirits.domain.audio.MusicPlayer
 import com.linklabs.sorcerersandspirits.ui.main.splash.game.GameSplash
 import com.linklabs.sorcerersandspirits.ui.main.splash.linklabs.LinkLabsBeaker
@@ -32,6 +34,7 @@ internal fun SplashGate(
 ) {
     val splashState = remember { SplashGateStateHolder() }
     val latestCanRevealContent = rememberUpdatedState(newValue = canRevealContent)
+    val splashFadeInAlpha = remember { Animatable(initialValue = 0f) }
 
     LaunchedEffect(key1 = Unit) {
         splashState.reveal(
@@ -40,9 +43,22 @@ internal fun SplashGate(
         )
     }
 
+    LaunchedEffect(key1 = Unit) {
+        splashFadeInAlpha.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = CROSSFADE_DURATION_MILLIS,
+                easing = FastOutSlowInEasing,
+            ),
+        )
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         if (splashState.hasContentStartedLoading) {
             content(splashState.isContentRevealed, splashState::reportFirstFrame)
+        }
+        if (splashState.isGameSplashWarming) {
+            GameSplash(shouldRise = false, modifier = Modifier.fillMaxSize())
         }
         AnimatedVisibility(
             visible = splashState.isSplashVisible,
@@ -56,7 +72,10 @@ internal fun SplashGate(
         ) {
             Crossfade(
                 targetState = splashState.phase,
-                modifier = Modifier.fillMaxSize().background(color = Color.Black),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = splashFadeInAlpha.value }
+                    .background(color = Color.Black),
                 animationSpec = tween(
                     durationMillis = CROSSFADE_DURATION_MILLIS,
                     easing = FastOutSlowInEasing,

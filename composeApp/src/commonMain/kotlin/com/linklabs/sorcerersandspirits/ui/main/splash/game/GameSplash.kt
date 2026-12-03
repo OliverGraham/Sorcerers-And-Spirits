@@ -54,7 +54,7 @@ private const val LOGO_BOB_PERIOD_MILLIS = 3400
 
 private const val SETTLE_RAMP_START = 0.82f
 
-private const val MAGIC_MOTE_COUNT = 24
+private const val MAGIC_MOTE_COUNT = 36
 private const val MOTE_CYCLE_MILLIS = 4200
 private const val AURA_PULSE_PERIOD_MILLIS = 2600
 private const val AURA_COLOR_CYCLE_MILLIS = 12000
@@ -148,7 +148,8 @@ private fun MagicAura(clock: LongState, riseProgress: State<Float>, modifier: Mo
         val glowColor = cyclingAuraColor(colors = colors, millis = millis)
         val moteProgress = (millis % MOTE_CYCLE_MILLIS).toFloat() / MOTE_CYCLE_MILLIS
         val logoWidth = size.width * LOGO_WIDTH_FRACTION
-        val centerY = size.height * 0.25f + logoWidth * 0.25f + (1f - rise) * size.height
+        val bob = bobOffset(millis = millis) * LOGO_BOB_AMPLITUDE.toPx() * settleWeight(riseProgress = rise)
+        val centerY = size.height * 0.25f + logoWidth * 0.25f + (1f - rise) * size.height + bob
         val center = Offset(x = size.width * 0.5f, y = centerY)
 
         drawMagicAuraGlow(center = center, logoWidth = logoWidth, pulse = pulse, glowColor = glowColor)
@@ -198,24 +199,46 @@ private fun DrawScope.drawMagicMotes(
     logoWidth: Float,
     moteProgress: Float,
 ) {
-    val riseHeight = logoWidth * 0.8f
+    val riseHeight = logoWidth * 1.3f
     motes.forEach { mote ->
         val life = (moteProgress + mote.lifePhase).mod(other = 1f)
         val y = center.y + riseHeight * 0.5f - life * riseHeight * mote.riseSpan
         val sway = mote.swayAmplitude *
             sin(x = life * mote.swayFrequency * 2f * PI.toFloat() + mote.lifePhase * 2f * PI.toFloat())
-        val x = center.x + (mote.horizontalFraction * 0.55f + sway) * logoWidth
-        val fadeIn = (life / 0.2f).coerceAtMost(maximumValue = 1f)
-        val fadeOut = ((1f - life) / 0.3f).coerceAtMost(maximumValue = 1f)
+        val x = center.x + (mote.horizontalFraction * 0.8f + sway) * logoWidth
+        val fadeIn = (life / 0.12f).coerceAtMost(maximumValue = 1f)
+        val fadeOut = ((1f - life) / 0.2f).coerceAtMost(maximumValue = 1f)
         val moteAlpha = fadeIn * fadeOut
         if (moteAlpha <= 0f) return@forEach
         val radius = mote.sizeFraction * logoWidth
         val moteColor = colors[mote.colorIndex]
         val position = Offset(x = x, y = y)
+        val bloomRadius = radius * 3.2f
 
-        drawCircle(color = moteColor.copy(alpha = moteAlpha * 0.4f), radius = radius * 2.4f, center = position)
-        drawCircle(color = moteColor.copy(alpha = moteAlpha * 0.9f), radius = radius, center = position)
-        drawCircle(color = Color.White.copy(alpha = moteAlpha * 0.8f), radius = radius * 0.45f, center = position)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    moteColor.copy(alpha = moteAlpha * 0.85f),
+                    moteColor.copy(alpha = moteAlpha * 0.3f),
+                    moteColor.copy(alpha = 0f),
+                ),
+                center = position,
+                radius = bloomRadius,
+            ),
+            radius = bloomRadius,
+            center = position,
+        )
+        drawCircle(color = moteColor.copy(alpha = moteAlpha), radius = radius, center = position)
+        val highlight = Offset(x = position.x - radius * 0.3f, y = position.y - radius * 0.3f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.White.copy(alpha = moteAlpha), Color.White.copy(alpha = 0f)),
+                center = highlight,
+                radius = radius * 0.7f,
+            ),
+            radius = radius * 0.7f,
+            center = highlight,
+        )
     }
 }
 
@@ -249,8 +272,8 @@ private fun magicMotes(colorCount: Int): List<MagicMote> {
     return (0 until MAGIC_MOTE_COUNT).map { index ->
         MagicMote(
             horizontalFraction = random.nextFloat() * 2f - 1f,
-            riseSpan = 0.5f + random.nextFloat() * 0.5f,
-            sizeFraction = 0.01f + random.nextFloat() * 0.02f,
+            riseSpan = 0.6f + random.nextFloat() * 0.4f,
+            sizeFraction = 0.04f + random.nextFloat() * 0.055f,
             lifePhase = random.nextFloat(),
             swayAmplitude = 0.04f + random.nextFloat() * 0.08f,
             swayFrequency = 1f + random.nextFloat() * 2f,

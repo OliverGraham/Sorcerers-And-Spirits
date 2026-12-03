@@ -2,7 +2,6 @@ package com.linklabs.sorcerersandspirits.ui.common.loading
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -10,10 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.LongState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,8 +45,6 @@ private const val BOLT_COUNT = 7
 private const val BOLT_SEGMENTS = 6
 private const val BOLT_JITTER_FRACTION = 0.11f
 
-private val sharedAnimationMillisState = mutableLongStateOf(value = 0L)
-
 @Composable
 internal fun SwingingLogoLoader(
     modifier: Modifier = Modifier,
@@ -69,7 +63,7 @@ internal fun ClassColorGlowBackground(
     modifier: Modifier = Modifier,
 ) {
     val gradients = remember { classFamilyGradients() }
-    val millis = sharedAnimationMillis()
+    val millis = rememberSharedFrameClock().longValue
     val visibility by animateFloatAsState(
         targetValue = if (isVisible) 1f else 0f,
         animationSpec = tween(durationMillis = GLOW_FADE_MILLIS),
@@ -94,7 +88,7 @@ internal fun ClassColorGlowBackground(
         if (style.hasLightning) {
             ElectricBolts(
                 gradients = gradients,
-                alpha = visibility,
+                alpha = { visibility },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -104,7 +98,7 @@ internal fun ClassColorGlowBackground(
 @Composable
 internal fun ClassColorLightningBurst(
     modifier: Modifier = Modifier,
-    alpha: Float = 1f,
+    alpha: () -> Float = { 1f },
     originFraction: Offset = Offset(x = 0.5f, y = 0.5f),
     intensity: Float = 1f,
 ) {
@@ -120,7 +114,7 @@ internal fun ClassColorLightningBurst(
 
 @Composable
 internal fun SwingingLogo(style: SwingingLogoStyle, modifier: Modifier = Modifier) {
-    val millis = sharedAnimationMillis()
+    val millis = rememberSharedFrameClock().longValue
     val swingWave = oscillation(millis = millis, periodMillis = style.swingDurationMillis * 2)
     val rotation = -style.swingDegrees + (style.swingDegrees * 2f) * swingWave
 
@@ -138,36 +132,19 @@ internal fun SwingingLogo(style: SwingingLogoStyle, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun sharedAnimationMillis(): Long {
-    sharedAnimationClock()
-    return sharedAnimationMillisState.longValue
-}
-
-@Composable
-private fun sharedAnimationClock(): LongState {
-    LaunchedEffect(key1 = Unit) {
-        while (true) {
-            withInfiniteAnimationFrameMillis { frameTimeMillis ->
-                sharedAnimationMillisState.longValue = frameTimeMillis
-            }
-        }
-    }
-    return sharedAnimationMillisState
-}
-
-@Composable
 private fun ElectricBolts(
     gradients: List<ClassGradient>,
-    alpha: Float,
+    alpha: () -> Float,
     modifier: Modifier = Modifier,
     originFraction: Offset = Offset(x = 0.5f, y = 0.5f),
     intensity: Float = 1f,
 ) {
     val bolts = remember { electricBolts() }
     val boltPaths = remember { List(size = BOLT_COUNT) { Path() } }
-    val clock = sharedAnimationClock()
+    val clock = rememberSharedFrameClock()
 
     Canvas(modifier = modifier) {
+        val boltAlpha = alpha()
         val millis = clock.longValue
         val strike = (millis % LIGHTNING_STRIKE_MILLIS).toFloat() / LIGHTNING_STRIKE_MILLIS
         val boltColor = cyclingClassGradient(gradients = gradients, millis = millis).innerColor
@@ -185,7 +162,7 @@ private fun ElectricBolts(
 
         bolts.forEachIndexed { index, bolt ->
             val local = (strike + bolt.phaseOffset).mod(other = 1f)
-            val flash = boltFlashAlpha(local = local, litFraction = bolt.litFraction) * alpha
+            val flash = boltFlashAlpha(local = local, litFraction = bolt.litFraction) * boltAlpha
             if (flash <= 0f) return@forEachIndexed
 
             val direction = Offset(x = cos(x = bolt.angleRadians), y = sin(x = bolt.angleRadians))

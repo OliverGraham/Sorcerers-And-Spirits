@@ -15,6 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val CROSSFADE_DURATION_MILLIS = 1000
 private const val LINK_LABS_MIN_DURATION_MILLIS = 1400L
+private const val GAME_SPLASH_WARM_LEAD_MILLIS = 400L
 private const val GAME_MIN_DURATION_MILLIS = 5000L
 private const val AUDIO_SETTLE_BEFORE_RISE_MILLIS = 1200L
 private const val PREPARE_MUSIC_TIMEOUT_MILLIS = 4000L
@@ -26,6 +27,9 @@ internal class SplashGateStateHolder {
         private set
 
     var hasContentStartedLoading by mutableStateOf(value = false)
+        private set
+
+    var isGameSplashWarming by mutableStateOf(value = false)
         private set
 
     var hasAudioStarted by mutableStateOf(value = false)
@@ -52,8 +56,12 @@ internal class SplashGateStateHolder {
             }
         }
 
-        delay(timeMillis = LINK_LABS_MIN_DURATION_MILLIS)
+        delay(timeMillis = LINK_LABS_MIN_DURATION_MILLIS - GAME_SPLASH_WARM_LEAD_MILLIS)
+        isGameSplashWarming = true
+
+        delay(timeMillis = GAME_SPLASH_WARM_LEAD_MILLIS)
         phase = SplashPhase.Game
+        isGameSplashWarming = false
 
         delay(timeMillis = CROSSFADE_DURATION_MILLIS.toLong())
         hasContentStartedLoading = true

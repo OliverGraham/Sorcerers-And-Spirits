@@ -22,4 +22,8 @@ sealed interface SoundEffect {
     data object Knockout : SoundEffect {
         override val assetFileName: String = "knockout.wav"
     }
+
+    data object SplashBubbling : SoundEffect {
+        override val assetFileName: String = "bubbling.wav"
+    }
 }

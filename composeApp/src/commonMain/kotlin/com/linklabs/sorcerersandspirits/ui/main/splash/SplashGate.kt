@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import com.linklabs.sorcerersandspirits.domain.audio.MusicPlayer
+import com.linklabs.sorcerersandspirits.domain.audio.SoundEffectPlayer
 import com.linklabs.sorcerersandspirits.ui.main.splash.game.GameSplash
 import com.linklabs.sorcerersandspirits.ui.main.splash.linklabs.LinkLabsBeaker
 import org.koin.compose.koinInject
@@ -30,6 +31,7 @@ internal fun SplashGate(
     canRevealContent: Boolean,
     modifier: Modifier = Modifier,
     musicPlayer: MusicPlayer = koinInject(),
+    soundEffectPlayer: SoundEffectPlayer = koinInject(),
     content: @Composable (isContentRevealed: Boolean, reportFirstFrame: () -> Unit) -> Unit,
 ) {
     val splashState = remember { SplashGateStateHolder() }
@@ -39,6 +41,7 @@ internal fun SplashGate(
     LaunchedEffect(key1 = Unit) {
         splashState.reveal(
             musicPlayer = musicPlayer,
+            soundEffectPlayer = soundEffectPlayer,
             isContentRevealable = { latestCanRevealContent.value },
         )
     }

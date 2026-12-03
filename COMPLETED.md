@@ -1685,3 +1685,14 @@ Active work is in [BACKLOG.md](BACKLOG.md).
   silent output prewarm, and `prepare()`/`play()` split; continuous animation clocks read in the
   draw/layer phase instead of composition. Reverted SS-314's per-frame aura/motes and float bob on
   the game splash (the jank source) back to a clean logo rise + settle with lightning and bloom.
+
+- **SS-316** — Bring back the magical game-splash logo (aura + bob) without the startup jank, and keep
+  the music on the second splash. Re-architected startup so the splash SHOW (LinkLabs → crossfade →
+  music `play()`) runs on its original fixed clock from launch; `content()` composes behind the static
+  Game splash (off-screen logo) and ONLY the logo rise is gated on the content's first committed frame
+  (`ReportFirstFrame`/`withFrameNanos` → `isContentWarm`, with a timeout fallback) — so the heavy first
+  composition never shares a frame with the bob. Restored the rising-with-the-logo pulsing class-color
+  aura, drifting magic motes, and a gentle float bob, all driven off one continuous frame clock read in
+  the draw/layer phase and blended in over the final approach via `settleWeight` (no timer-gate pause).
+  Extracted the shared frame clock into `rememberSharedFrameClock()` and made `ClassColorLightningBurst`
+  take a draw-phase alpha provider.

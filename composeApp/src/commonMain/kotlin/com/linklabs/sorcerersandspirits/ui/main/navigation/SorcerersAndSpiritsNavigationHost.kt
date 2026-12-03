@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -55,11 +56,15 @@ internal fun SorcerersAndSpiritsNavigationHost(
     val appUpgradeStatus by viewModel.appUpgradeStatusFlow.collectAsState()
     val canRevealContent by viewModel.canRevealContentFlow.collectAsState(initial = false)
 
-    SplashGate(canRevealContent = canRevealContent, modifier = modifier) { isContentRevealed ->
+    SplashGate(canRevealContent = canRevealContent, modifier = modifier) { isContentRevealed, reportFirstFrame ->
         when (val state = uiState) {
-            is UiState.Error -> ErrorContent(onRetry = viewModel::retry, modifier = modifier)
+            is UiState.Error -> {
+                ReportFirstFrame(onCommitted = reportFirstFrame)
+                ErrorContent(onRetry = viewModel::retry, modifier = modifier)
+            }
 
             is UiState.Loaded -> {
+                ReportFirstFrame(onCommitted = reportFirstFrame)
                 val appState = state.data
                 val isOffline = appState.isOffline
 
@@ -100,6 +105,14 @@ internal fun SorcerersAndSpiritsNavigationHost(
 
     if (appUpgradeStatus != AppUpgradeStatus.UP_TO_DATE) {
         AppUpgradeDialog(status = appUpgradeStatus, onDismiss = viewModel::onDismissUpdateNudge)
+    }
+}
+
+@Composable
+private fun ReportFirstFrame(onCommitted: () -> Unit) {
+    LaunchedEffect(key1 = Unit) {
+        withFrameNanos { }
+        onCommitted()
     }
 }
 

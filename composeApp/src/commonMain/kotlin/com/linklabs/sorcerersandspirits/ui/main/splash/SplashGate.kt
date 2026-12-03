@@ -35,23 +35,25 @@ private const val PHASE_CROSSFADE_LABEL = "splashGatePhaseCrossfade"
 private const val CROSSFADE_DURATION_MILLIS = 1000
 private const val LINK_LABS_MIN_DURATION_MILLIS = 1400L
 private const val GAME_MIN_DURATION_MILLIS = 5000L
-private const val GAME_LOGO_RISE_MILLIS = 2000L
 private const val AUDIO_SETTLE_BEFORE_RISE_MILLIS = 1200L
 private const val PREPARE_MUSIC_TIMEOUT_MILLIS = 4000L
+private const val CONTENT_WARM_TIMEOUT_MILLIS = 6000L
 
 @Composable
 internal fun SplashGate(
     canRevealContent: Boolean,
     modifier: Modifier = Modifier,
     musicPlayer: MusicPlayer = koinInject(),
-    content: @Composable (isContentRevealed: Boolean) -> Unit,
+    content: @Composable (isContentRevealed: Boolean, reportFirstFrame: () -> Unit) -> Unit,
 ) {
     var isSplashVisible by remember { mutableStateOf(value = true) }
     var isContentRevealed by remember { mutableStateOf(value = false) }
     var hasContentStartedLoading by remember { mutableStateOf(value = false) }
+    var isContentWarm by remember { mutableStateOf(value = false) }
     var hasAudioStarted by remember { mutableStateOf(value = false) }
     var phase by remember { mutableStateOf(value = SplashPhase.LinkLabs) }
     val latestCanRevealContent = rememberUpdatedState(newValue = canRevealContent)
+    val reportFirstFrame = remember { { isContentWarm = true } }
 
     LaunchedEffect(key1 = Unit) {
         val introTrack = MusicTrack.TavernTheme
@@ -64,16 +66,16 @@ internal fun SplashGate(
         delay(timeMillis = LINK_LABS_MIN_DURATION_MILLIS)
         phase = SplashPhase.Game
         delay(timeMillis = CROSSFADE_DURATION_MILLIS.toLong())
+        hasContentStartedLoading = true
         musicPlayer.play(track = introTrack)
         delay(timeMillis = AUDIO_SETTLE_BEFORE_RISE_MILLIS)
+        withTimeoutOrNull(timeMillis = CONTENT_WARM_TIMEOUT_MILLIS) {
+            snapshotFlow { isContentWarm }.first { isWarm -> isWarm }
+        }
         hasAudioStarted = true
         coroutineScope {
             launch { delay(timeMillis = GAME_MIN_DURATION_MILLIS) }
-            launch {
-                delay(timeMillis = GAME_LOGO_RISE_MILLIS)
-                hasContentStartedLoading = true
-                snapshotFlow { latestCanRevealContent.value }.first { canReveal -> canReveal }
-            }
+            launch { snapshotFlow { latestCanRevealContent.value }.first { canReveal -> canReveal } }
         }
         isSplashVisible = false
         delay(timeMillis = CROSSFADE_DURATION_MILLIS.toLong())
@@ -82,7 +84,7 @@ internal fun SplashGate(
 
     Box(modifier = modifier.fillMaxSize()) {
         if (hasContentStartedLoading) {
-            content(isContentRevealed)
+            content(isContentRevealed, reportFirstFrame)
         }
         AnimatedVisibility(
             visible = isSplashVisible,

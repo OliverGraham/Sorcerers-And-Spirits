@@ -1,6 +1,45 @@
 {
   "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null"
+    "ArenaMatches": {
+      "$arenaId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "ArenaPresence": {
+      "$arenaId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "$userId": {
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "ArenaMembership": {
+      "$userId": {
+        ".read": "$userId === auth.uid",
+        ".write": "$userId === auth.uid",
+        ".validate": "newData.isString()"
+      }
+    },
+    "Challenges": {
+      "$challengeId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "ChallengeMailboxes": {
+      "$userId": {
+        ".read": "$userId === auth.uid",
+        ".write": "auth != null",
+        ".validate": "newData.isString()"
+      }
+    },
+    "TavernTravelers": {
+      ".read": "auth != null",
+      "$userId": {
+        ".write": "auth != null"
+      }
+    }
   }
 }

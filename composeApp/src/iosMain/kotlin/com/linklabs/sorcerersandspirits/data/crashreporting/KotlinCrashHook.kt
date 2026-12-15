@@ -1,14 +1,9 @@
 package com.linklabs.sorcerersandspirits.data.crashreporting
 
-import com.linklabs.sorcerersandspirits.domain.crashreporting.CrashReporter
-import kotlin.experimental.ExperimentalNativeApi
-import kotlin.native.setUnhandledExceptionHook
-import kotlin.native.terminateWithUnhandledException
+import co.touchlab.crashkios.crashlytics.enableCrashlytics
+import co.touchlab.crashkios.crashlytics.setCrashlyticsUnhandledExceptionHook
 
-@OptIn(ExperimentalNativeApi::class)
-fun installKotlinCrashHook(crashReporter: CrashReporter) {
-    setUnhandledExceptionHook { throwable ->
-        crashReporter.recordException(throwable = throwable)
-        terminateWithUnhandledException(throwable = throwable)
-    }
+fun setupCrashReporting() {
+    enableCrashlytics()
+    setCrashlyticsUnhandledExceptionHook()
 }

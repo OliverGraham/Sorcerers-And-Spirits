@@ -21,7 +21,7 @@ internal class ConnectToArena(
             nullOnTransactionDecodeCrashSerializer(serializer = ArenaMatchEntity.serializer())
         val messagesReference = arenaReference.child(path = ArenaMatchEntity.newMessagesName)
 
-        arenaReference.runTransaction(strategy = strategy) { existingMatch ->
+        arenaReference.runTransactionSafely(strategy = strategy) { existingMatch ->
             existingMatch.connectToArenaTransaction(messagesReference = messagesReference)
         }
         true

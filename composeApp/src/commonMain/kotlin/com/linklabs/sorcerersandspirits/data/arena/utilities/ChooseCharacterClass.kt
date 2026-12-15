@@ -6,6 +6,7 @@ import com.linklabs.sorcerersandspirits.data.arena.model.ArenaPlayerEntity
 import com.linklabs.sorcerersandspirits.data.arena.model.CharacterClassEntity
 import com.linklabs.sorcerersandspirits.data.arena.model.NextCombatActionEntity
 import com.linklabs.sorcerersandspirits.data.arena.model.toInitialParticipantMap
+import com.linklabs.sorcerersandspirits.nullOnTransactionDecodeCrashSerializer
 import dev.gitlive.firebase.database.DatabaseReference
 
 internal class ChooseCharacterClass(
@@ -14,13 +15,12 @@ internal class ChooseCharacterClass(
     private val nextPlayerId: String,
 ) {
 
-    /**
-     * runTransaction doesn't need a nullable serializer since a document should always be created
-     * by the time [invoke] is called.
-     */
     suspend operator fun invoke() {
-        arenaReference.runTransaction(strategy = ArenaMatchEntity.serializer()) { match ->
-            match.chooseCharacterClassTransaction()
+        val strategy =
+            nullOnTransactionDecodeCrashSerializer(serializer = ArenaMatchEntity.serializer())
+
+        arenaReference.runTransactionSafely(strategy = strategy) { match ->
+            match?.chooseCharacterClassTransaction()
         }
     }
 

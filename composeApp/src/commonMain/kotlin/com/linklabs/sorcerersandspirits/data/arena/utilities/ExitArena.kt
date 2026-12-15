@@ -12,7 +12,7 @@ internal class ExitArena(private val userId: String) {
         val strategy =
             nullOnTransactionDecodeCrashSerializer(serializer = ArenaMatchEntity.serializer())
 
-        arenaReference.runTransaction(strategy = strategy) { match ->
+        arenaReference.runTransactionSafely(strategy = strategy) { match ->
             match?.exitArenaTransaction()
         }
     }

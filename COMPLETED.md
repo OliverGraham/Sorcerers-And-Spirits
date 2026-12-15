@@ -758,6 +758,12 @@ Active work is in [BACKLOG.md](BACKLOG.md).
 
 ## Bugs
 
+- **SS-317** — iOS crash reporting + arena transaction-boundary hardening: Replaced the lossy homemade
+  iOS Crashlytics bridge with Touchlab CrashKiOS (records fatals, persisted before termination) and
+  guarded every arena `runTransaction` against throwing across the GitLive Obj-C callback boundary
+  (`runTransactionSafely` + broadened decode serializer) so iOS no longer crashes uncatchably on
+  enter/exit/class-select/combat/finish/stay. Root-cause of the specific throw tracked in SS-318.
+
 - **SS-307** — Data-layer exception handling: never crash: Hardened every ViewModel-facing Firebase
   call across the arena/tavern/profile repositories so a backend/permission/network throw can't reach
   a crashing scope — `.catch` on all `valueEvents`/`snapshots`/`childEvents` flows, try/catch around

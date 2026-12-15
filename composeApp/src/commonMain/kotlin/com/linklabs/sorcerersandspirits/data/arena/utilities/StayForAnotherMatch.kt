@@ -17,7 +17,7 @@ internal class StayForAnotherMatch(private val userId: String) {
             nullOnTransactionDecodeCrashSerializer(serializer = ArenaMatchEntity.serializer())
         val messagesReference = arenaReference.child(path = ArenaMatchEntity.newMessagesName)
 
-        arenaReference.runTransaction(strategy = strategy) { match ->
+        arenaReference.runTransactionSafely(strategy = strategy) { match ->
             match.stayForAnotherMatchTransaction(messagesReference = messagesReference)
         }
     }

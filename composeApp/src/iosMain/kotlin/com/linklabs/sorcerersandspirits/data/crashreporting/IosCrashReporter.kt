@@ -1,21 +1,18 @@
 package com.linklabs.sorcerersandspirits.data.crashreporting
 
+import co.touchlab.crashkios.crashlytics.CrashlyticsKotlin
 import com.linklabs.sorcerersandspirits.domain.crashreporting.CrashReporter
 
-class IosCrashReporter(private val bridge: IosCrashReporterBridge) : CrashReporter {
+class IosCrashReporter : CrashReporter {
     override fun setUserId(userId: String?) {
-        bridge.setUserId(userId = userId)
+        CrashlyticsKotlin.setUserId(identifier = userId.orEmpty())
     }
 
     override fun log(message: String) {
-        bridge.log(message = message)
+        CrashlyticsKotlin.logMessage(message = message)
     }
 
     override fun recordException(throwable: Throwable) {
-        bridge.recordException(
-            name = throwable::class.qualifiedName ?: "KotlinException",
-            reason = throwable.message,
-            stackTrace = throwable.stackTraceToString(),
-        )
+        CrashlyticsKotlin.sendHandledException(throwable = throwable)
     }
 }

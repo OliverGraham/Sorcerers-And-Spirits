@@ -102,6 +102,7 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(dependencyNotation = libs.ktor.client.darwin)
+            implementation(dependencyNotation = libs.crashkios.crashlytics)
         }
         commonTest.dependencies {
             implementation(dependencyNotation = libs.kotlin.test)

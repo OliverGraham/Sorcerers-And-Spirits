@@ -1,11 +1,11 @@
 package com.linklabs.sorcerersandspirits
 
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlin.coroutines.cancellation.CancellationException
 
 actual fun <T : Any> nullOnTransactionDecodeCrashSerializer(
     serializer: KSerializer<T>,
@@ -16,11 +16,9 @@ actual fun <T : Any> nullOnTransactionDecodeCrashSerializer(
 
     override fun deserialize(decoder: Decoder): T? = try {
         nullable.deserialize(decoder)
-    } catch (_: NullPointerException) {
-        null
-    } catch (_: ClassCastException) {
-        null
-    } catch (_: SerializationException) {
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
         null
     }
 

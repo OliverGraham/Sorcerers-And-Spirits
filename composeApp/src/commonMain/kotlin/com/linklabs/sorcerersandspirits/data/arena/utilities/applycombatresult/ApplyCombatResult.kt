@@ -7,7 +7,9 @@ import com.linklabs.sorcerersandspirits.data.arena.model.toEntity
 import com.linklabs.sorcerersandspirits.data.arena.model.toParticipantEntitiesMap
 import com.linklabs.sorcerersandspirits.data.arena.model.toSelectedEntity
 import com.linklabs.sorcerersandspirits.data.arena.utilities.addNewKey
+import com.linklabs.sorcerersandspirits.data.arena.utilities.runTransactionSafely
 import com.linklabs.sorcerersandspirits.domain.arena.usecase.performcombataction.ActionOutcome
+import com.linklabs.sorcerersandspirits.nullOnTransactionDecodeCrashSerializer
 import dev.gitlive.firebase.database.DatabaseReference
 
 internal class ApplyCombatResult(
@@ -16,12 +18,12 @@ internal class ApplyCombatResult(
 ) {
     suspend operator fun invoke(arenaReference: DatabaseReference) {
         val messagesReference =
-            arenaReference.child(path = ArenaMatchEntity.Companion.newMessagesName)
+            arenaReference.child(path = ArenaMatchEntity.newMessagesName)
+        val strategy =
+            nullOnTransactionDecodeCrashSerializer(serializer = ArenaMatchEntity.serializer())
 
-        arenaReference.runTransaction(
-            strategy = ArenaMatchEntity.Companion.serializer(),
-        ) { existingMatch ->
-            existingMatch.applyCombatResultTransaction(messagesReference = messagesReference)
+        arenaReference.runTransactionSafely(strategy = strategy) { existingMatch ->
+            existingMatch?.applyCombatResultTransaction(messagesReference = messagesReference)
         }
     }
 

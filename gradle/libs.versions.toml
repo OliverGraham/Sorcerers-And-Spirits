@@ -9,6 +9,7 @@ googleid = "1.1.1"
 androidx-lifecycle = "2.10.0"
 composeMultiplatform = "1.10.3"
 coroutines = "1.10.2"
+crashkios = "0.10.1"
 datastore = "1.1.7"
 firebaseBom = "33.15.0"
 firebaseCrashlyticsPlugin = "3.0.3"
@@ -44,6 +45,8 @@ androidx-lifecycle-viewmodelCompose = { module = "org.jetbrains.androidx.lifecyc
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidx-lifecycle" }
+
+crashkios-crashlytics = { module = "co.touchlab.crashkios:crashlytics", version.ref = "crashkios" }
 
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }

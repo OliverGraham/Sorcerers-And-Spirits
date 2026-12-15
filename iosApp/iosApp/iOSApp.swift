@@ -10,8 +10,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         FirebaseApp.configure()
         InitializeKoinKt.initializeKoin(
-            socialSignInBridge: SocialSignInBridge(),
-            crashReporterBridge: CrashReporterBridge()
+            socialSignInBridge: SocialSignInBridge()
         )
         return true
     }

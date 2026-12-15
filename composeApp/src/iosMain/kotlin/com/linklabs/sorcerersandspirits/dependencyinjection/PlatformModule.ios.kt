@@ -34,7 +34,7 @@ actual fun platformModule(): Module = module {
     single<ConnectivityObserver> { IosConnectivityObserver() }
     single<ShakeDetector> { IosShakeDetector() }
     single<Haptics> { IosHaptics() }
-    single<CrashReporter> { IosCrashReporter(bridge = get()) }
+    single<CrashReporter> { IosCrashReporter() }
     single<MusicPlayer> { IosMusicPlayer() }
     single<SoundEffectPlayer> { IosSoundEffectPlayer() }
     single<CurrentAppVersionProvider> { IosCurrentAppVersionProvider() }

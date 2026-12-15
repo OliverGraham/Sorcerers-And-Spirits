@@ -325,6 +325,17 @@ are archived in [COMPLETED.md](COMPLETED.md).
 
 ## Bugs
 
+### SS-318 — Root-cause the iOS arena transaction crash (enter/exit every time)
+
+- SS-317 added a safety net (`runTransactionSafely` + broadened decode guard) that stops the iOS app
+  from crashing uncatchably across the GitLive transaction callback boundary — but did NOT identify
+  the actual exception. The net may be masking a no-op (e.g. leaver not removed → ghost player).
+- Now that CrashKiOS reporting works, capture a real stack trace from a new build (that user exits an
+  arena) and fix the actual throw. Candidates to check: `getFastestPlayer()`/`.random()` on an empty
+  collection, or an iOS-only polymorphic decode mismatch. Confirm the transaction actually mutates
+  (player removed), not just "doesn't crash." Also consider a Kotlin/Native runtime crash (not a
+  thrown Kotlin exception) that the guards would NOT catch.
+
 ### SS-235 — Persuade: crash + multiple UI bugs (owner to spec the intended UI before work)
 
 - [ ] Core work done and verified by owner (3-player auto-target + 4+ player choose); ticket stays

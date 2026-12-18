@@ -41,9 +41,9 @@ internal class DiceStateHolder {
         isHolding = true
     }
 
-    fun release(isDoubleTap: Boolean, commit: () -> Unit) {
+    fun release(isTap: Boolean, commit: () -> Unit) {
         isHolding = false
-        val shouldRoll = isArmed || isDoubleTap
+        val shouldRoll = isArmed || isTap
         if (shouldRoll && !isUserRolling) {
             isUserRolling = true
             commit()

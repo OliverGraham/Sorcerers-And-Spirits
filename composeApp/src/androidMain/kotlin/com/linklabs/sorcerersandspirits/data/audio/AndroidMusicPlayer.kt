@@ -42,6 +42,7 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
     private var warmUpPlayer: ExoPlayer? = null
     private var fadeJob: Job? = null
     private var isMuted = false
+    private var isPaused = false
 
     override fun prewarm() {
         scope.launch {
@@ -80,7 +81,7 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
         scope.launch {
             val isAlreadyCurrent = track == currentTrack
             if (isAlreadyCurrent) {
-                currentPlayer?.playWhenReady = true
+                currentPlayer?.playWhenReady = !isPaused
                 stopWarmUp()
                 return@launch
             }
@@ -90,6 +91,20 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
             currentTrack = track
             currentPlayer = incoming
             switchTrack(outgoing = outgoing, incoming = incoming)
+        }
+    }
+
+    override fun pause() {
+        scope.launch {
+            isPaused = true
+            currentPlayer?.playWhenReady = false
+        }
+    }
+
+    override fun resume() {
+        scope.launch {
+            isPaused = false
+            currentPlayer?.playWhenReady = true
         }
     }
 
@@ -171,7 +186,7 @@ class AndroidMusicPlayer(private val context: Context) : MusicPlayer {
             scope.launch {
                 fadeOut(player = outgoing)
                 outgoing?.release()
-                incoming.playWhenReady = true
+                incoming.playWhenReady = !isPaused
                 stopWarmUp()
             }
     }

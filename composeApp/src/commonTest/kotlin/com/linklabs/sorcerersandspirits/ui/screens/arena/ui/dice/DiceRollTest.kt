@@ -161,7 +161,7 @@ class DiceRollTest {
     private fun releasedRoll(): DiceStateHolder {
         val holder = DiceStateHolder()
         holder.startHold(rollingPositions = setOf(DiePosition.First, DiePosition.Second))
-        holder.release(isDoubleTap = true) {}
+        holder.release(isTap = true) {}
         assertTrue(actual = holder.isRolling)
         return holder
     }

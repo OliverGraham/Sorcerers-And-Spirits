@@ -28,6 +28,7 @@ class IosMusicPlayer : MusicPlayer {
     private var currentPlayer: AVAudioPlayer? = null
     private var fadeJob: Job? = null
     private var isMuted = false
+    private var isPaused = false
 
     override fun prewarm() {
     }
@@ -50,7 +51,7 @@ class IosMusicPlayer : MusicPlayer {
     override fun play(track: MusicTrack) {
         val isAlreadyCurrent = track == currentTrack
         if (isAlreadyCurrent) {
-            currentPlayer?.play()
+            if (!isPaused) currentPlayer?.play()
             return
         }
 
@@ -67,6 +68,16 @@ class IosMusicPlayer : MusicPlayer {
         incoming.prepareToPlay()
 
         switchTrack(outgoing = outgoing, incoming = incoming)
+    }
+
+    override fun pause() {
+        isPaused = true
+        currentPlayer?.pause()
+    }
+
+    override fun resume() {
+        isPaused = false
+        currentPlayer?.play()
     }
 
     override fun stop() {
@@ -94,7 +105,7 @@ class IosMusicPlayer : MusicPlayer {
     private fun switchTrack(outgoing: AVAudioPlayer?, incoming: AVAudioPlayer) {
         fadeJob?.cancel()
         if (outgoing == null) {
-            incoming.play()
+            if (!isPaused) incoming.play()
             return
         }
 
@@ -103,7 +114,7 @@ class IosMusicPlayer : MusicPlayer {
             scope.launch {
                 delay(timeMillis = FADE_OUT_MILLIS)
                 outgoing.stop()
-                incoming.play()
+                if (!isPaused) incoming.play()
             }
     }
 

@@ -11,29 +11,27 @@ import androidx.compose.ui.input.pointer.pointerInput
 /**
  * Press-and-hold gesture shared by the dice tray and the combat buttons: the user holds to roll and
  * releases to commit. Consumes the touch so any surrounding scroll can't steal it: [onHoldStart]
- * fires on press, and [onRelease] fires on lift with whether the press was the second tap of a
- * double-tap. Inert unless [enabled].
+ * fires on press, and [onRelease] fires on lift with whether the press was a quick tap (released
+ * before the long-press timeout). Inert unless [enabled].
  */
 internal fun Modifier.holdToRollGesture(
     enabled: Boolean,
     onHoldStart: () -> Unit,
-    onRelease: (isDoubleTap: Boolean) -> Unit,
+    onRelease: (isTap: Boolean) -> Unit,
 ): Modifier = pointerInput(enabled) {
     if (!enabled) return@pointerInput
-    val doubleTapTimeoutMillis = viewConfiguration.doubleTapTimeoutMillis
-    var previousUpTimeMillis = 0L
+    val longPressTimeoutMillis = viewConfiguration.longPressTimeoutMillis
 
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
         down.consume()
-        val isSecondTapOfDoubleTap =
-            down.uptimeMillis - previousUpTimeMillis < doubleTapTimeoutMillis
         onHoldStart()
 
         val up = awaitPointerUp(pointerId = down.id)
 
-        previousUpTimeMillis = up?.uptimeMillis ?: 0L
-        onRelease(isSecondTapOfDoubleTap)
+        val pressDurationMillis = (up?.uptimeMillis ?: down.uptimeMillis) - down.uptimeMillis
+        val isTap = pressDurationMillis < longPressTimeoutMillis
+        onRelease(isTap)
     }
 }
 

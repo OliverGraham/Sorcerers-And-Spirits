@@ -1,8 +1,6 @@
 package com.linklabs.sorcerersandspirits.ui.screens.arena.viewmodel.handlers
 
-import com.linklabs.sorcerersandspirits.domain.arena.model.AbilityAction
 import com.linklabs.sorcerersandspirits.domain.arena.model.ArenaMatch
-import com.linklabs.sorcerersandspirits.domain.arena.model.NextCombatAction
 import com.linklabs.sorcerersandspirits.domain.audio.SoundEffect
 import com.linklabs.sorcerersandspirits.ui.screens.arena.AnimationCompleteArguments
 import com.linklabs.sorcerersandspirits.ui.screens.arena.model.ArenaMessageState
@@ -19,7 +17,6 @@ internal class ArenaMatchCombatQueue(
     private val playSoundEffect: (SoundEffect) -> Unit,
     private val addMessageToScreenState: (ArenaMessageState) -> Unit,
     private val onAnimationsComplete: (ArenaMatch.Combat) -> Unit,
-    private val onTeleportRollOffComplete: (TeleportRollsArguments) -> Unit,
     private val onHeaderAnimationsComplete: () -> Unit,
     private val finishMatch: suspend () -> Unit,
 ) {
@@ -47,8 +44,6 @@ internal class ArenaMatchCombatQueue(
             }
 
             onAnimationsComplete(/* arenaMatchCombatUpdate = */ arenaMatchCombatUpdate)
-
-            arenaMatchCombatUpdate.completeTeleportIfApplicable(userId = userId)
 
             roundAndTurnHeaders.animationRoundAndTurnMessages()
         }
@@ -85,37 +80,6 @@ internal class ArenaMatchCombatQueue(
 
         currentAnimationCoordinator = null
         addMessageToScreenState(/* arenaMessageState = */ this)
-    }
-
-    private fun ArenaMatch.Combat.completeTeleportIfApplicable(
-        userId: String,
-    ) {
-        val teleportRollsArguments = isTeleportRollOffComplete(userId = userId)
-        if (teleportRollsArguments != null) {
-            onTeleportRollOffComplete(teleportRollsArguments)
-        }
-    }
-
-    private fun ArenaMatch.Combat.isTeleportRollOffComplete(
-        userId: String,
-    ): TeleportRollsArguments? {
-        val abilityRoll = nextCombatAction as? NextCombatAction.AbilityRoll ?: return null
-        val teleport = abilityRoll.purpose as? AbilityAction.Passive.Teleport ?: return null
-
-        val mageUserId = teleport.defenderRoll.userId
-        val isMageDrivenByThisClient = mageUserId == userId
-        if (!isMageDrivenByThisClient) return null
-
-        if (teleport.attackerRoll.roll == null || teleport.defenderRoll.roll == null) return null
-
-        return TeleportRollsArguments(
-            mageUserId = mageUserId,
-            playerMap = playerMap,
-            participantMap = participantMap,
-            roundNumber = roundNumber,
-            nextCombatAction = nextCombatAction,
-            teleportOfNextCombatAction = teleport,
-        )
     }
 
     private suspend fun List<ArenaMessageState>.animationRoundAndTurnMessages() {

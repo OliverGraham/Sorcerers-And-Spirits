@@ -26,7 +26,7 @@ internal class TeleportHandler(private val combatMutator: CombatMutator) {
                 rollOffAttempt = 1,
             )
 
-        setBothCombatantsRolling(teleport = purpose)
+        setSingleCombatantRolling(teleport = purpose, rollingUserId = attackerUserId)
     }
 
     private fun CombatMutator.attackerDoublesBonus(): Int {
@@ -44,7 +44,10 @@ internal class TeleportHandler(private val combatMutator: CombatMutator) {
 
         val updatedTeleport = rollActingUserDieOrNull(teleport = teleport)
         if (updatedTeleport == null) {
-            setBothCombatantsRolling(teleport = teleport)
+            setSingleCombatantRolling(
+                teleport = teleport,
+                rollingUserId = teleport.pendingRollerUserId(),
+            )
             return
         }
 
@@ -63,7 +66,10 @@ internal class TeleportHandler(private val combatMutator: CombatMutator) {
                 defenderRoll = defenderRoll,
             )
         } else {
-            setBothCombatantsRolling(teleport = updatedTeleport)
+            setSingleCombatantRolling(
+                teleport = updatedTeleport,
+                rollingUserId = updatedTeleport.pendingRollerUserId(),
+            )
         }
     }
 
@@ -92,15 +98,23 @@ internal class TeleportHandler(private val combatMutator: CombatMutator) {
                 rollOffAttempt = teleport.rollOffAttempt + 1,
             )
 
-        setBothCombatantsRolling(teleport = resetTeleport)
-    }
-
-    private fun CombatMutator.setBothCombatantsRolling(teleport: AbilityAction.Passive.Teleport) {
-        setNextAbilityRoll(
-            purpose = teleport,
-            activeUserIds = setOf(attackerUserId, defenderUserId),
+        setSingleCombatantRolling(
+            teleport = resetTeleport,
+            rollingUserId = resetTeleport.attackerRoll.userId,
         )
     }
+
+    private fun CombatMutator.setSingleCombatantRolling(
+        teleport: AbilityAction.Passive.Teleport,
+        rollingUserId: String,
+    ) {
+        setNextAbilityRoll(
+            purpose = teleport,
+            activeUserIds = setOf(rollingUserId),
+        )
+    }
+
+    private fun AbilityAction.Passive.Teleport.pendingRollerUserId(): String = if (attackerRoll.roll == null) attackerRoll.userId else defenderRoll.userId
 
     private fun CombatMutator.rollActingUserDieOrNull(
         teleport: AbilityAction.Passive.Teleport,

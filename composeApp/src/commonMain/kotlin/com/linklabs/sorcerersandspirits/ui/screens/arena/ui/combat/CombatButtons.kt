@@ -91,7 +91,6 @@ internal fun CombatButtons(
 
     var hasSubmittedTeleportRoll by
         remember(key1 = teleportRollOffKey) { mutableStateOf(value = false) }
-    if (hasPendingTeleportRoll && buttonsState.isActionInFlight) hasSubmittedTeleportRoll = true
 
     val isTeleportRollButtonHeld = hasReachedTeleportRollBeat && !hasSubmittedTeleportRoll
 
@@ -116,16 +115,23 @@ internal fun CombatButtons(
                 verticalAlignment = Alignment.Top,
             ) {
                 buttonsState.abilityButtons.forEach { button ->
-                    AbilityButton(
-                        button = button,
-                        classColor = classColor,
-                        diceStateHolder = diceStateHolder,
-                        onRoll =
+                    val rollAction =
                         buttonsState.rollAction(
                             roll = button.roll,
                             onAttack = onAttack,
                             onUseAbility = onUseAbility,
-                        ),
+                        )
+                    val isTeleportRollButton = button.isTeleportRoll()
+                    AbilityButton(
+                        button = button,
+                        classColor = classColor,
+                        diceStateHolder = diceStateHolder,
+                        onRoll = {
+                            if (isTeleportRollButton) {
+                                hasSubmittedTeleportRoll = true
+                            }
+                            rollAction()
+                        },
                     )
                 }
 
@@ -162,6 +168,11 @@ internal fun CombatButtons(
             }
         }
     }
+}
+
+private fun CombatButton.isTeleportRoll(): Boolean {
+    val abilityRoll = control as? ArenaCombatControl.AbilityRoll ?: return false
+    return abilityRoll.action is AbilityActionState.Passive.Teleport
 }
 
 private fun CombatButtonsUiState.rollAction(
@@ -330,10 +341,10 @@ private fun ArenaButton(
                                 )
                             }
                         },
-                        onRelease = { isDoubleTap ->
+                        onRelease = { isTap ->
                             isPressed.value = false
                             if (rollingDiePositions.isNotEmpty()) {
-                                diceStateHolder.release(isDoubleTap = isDoubleTap) { onRoll() }
+                                diceStateHolder.release(isTap = isTap) { onRoll() }
                             } else {
                                 onRoll()
                             }

@@ -56,10 +56,6 @@ internal class CombatHandler(
         arenaCombatState.performCombatAction(currentAction = currentCombatAction)
     }
 
-    suspend fun resolveTeleportRollOff(teleportRollsArguments: TeleportRollsArguments) {
-        teleportRollsArguments.resolveTeleportRolls()
-    }
-
     fun updateIsActionInFlight(screenState: ArenaScreenState): ArenaScreenState {
         val arenaCombatState =
             screenState.arenaMatchState.asCombatStateOrNull() ?: return screenState
@@ -111,27 +107,6 @@ internal class CombatHandler(
                 OffensiveAbility.Impersonate(impersonatedAbility = copiedAbility),
             ),
         )
-    }
-
-    private suspend fun TeleportRollsArguments.resolveTeleportRolls() {
-        val combatActionArguments =
-            CombatActionArguments(
-                arenaId = arenaId,
-                playerMap = playerMap,
-                participantMap = participantMap,
-                roundNumber = roundNumber,
-                doublesBonus = null,
-            )
-
-        val currentCombatAction =
-            CurrentCombatAction.AbilityRoll(
-                purpose = nextCombatAction.purpose,
-                attackTurn = nextCombatAction.attackTurn,
-                defenderUserId = mageUserId,
-                rollingUserId = mageUserId,
-            )
-
-        applyCombatAction(combatActionArguments, currentCombatAction)
     }
 
     private fun ArenaMatchState.asCombatStateOrNull() = this as? ArenaMatchState.Combat

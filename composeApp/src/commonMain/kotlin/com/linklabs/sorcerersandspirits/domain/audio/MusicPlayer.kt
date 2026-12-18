@@ -7,6 +7,10 @@ interface MusicPlayer {
 
     fun play(track: MusicTrack)
 
+    fun pause()
+
+    fun resume()
+
     fun stop()
 
     fun setMuted(isMuted: Boolean)

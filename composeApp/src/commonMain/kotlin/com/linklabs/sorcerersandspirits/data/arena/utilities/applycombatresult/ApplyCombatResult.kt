@@ -2,7 +2,6 @@ package com.linklabs.sorcerersandspirits.data.arena.utilities.applycombatresult
 
 import com.linklabs.sorcerersandspirits.data.arena.model.ArenaMatchEntity
 import com.linklabs.sorcerersandspirits.data.arena.model.ArenaMessageEntity
-import com.linklabs.sorcerersandspirits.data.arena.model.NextCombatActionEntity
 import com.linklabs.sorcerersandspirits.data.arena.model.toEntity
 import com.linklabs.sorcerersandspirits.data.arena.model.toParticipantEntitiesMap
 import com.linklabs.sorcerersandspirits.data.arena.model.toSelectedEntity
@@ -49,7 +48,7 @@ internal class ApplyCombatResult(
     ): ArenaMatchEntity.Combat = ArenaMatchEntity.Combat(
         newMessages = updatedMessages,
         playerEntitiesMap = result.updatedPlayerMap.mapValues { it.value.toSelectedEntity() },
-        nextCombatActionEntity = mergedNextCombatActionEntity(),
+        nextCombatActionEntity = result.nextCombatAction.toEntity(),
         currentTargetUserId = result.currentTargetUserId,
         roundNumber = result.roundNumber,
         isNewRound = result.isNewRound,
@@ -59,13 +58,4 @@ internal class ApplyCombatResult(
         participantEntitiesMap = result.participantMap.toParticipantEntitiesMap(),
         lastAppliedActionId = actionId,
     )
-
-    // TODO: Refactor. This should be named with Teleport in mind. And, is needed for anything else?
-    private fun ArenaMatchEntity.Combat.mergedNextCombatActionEntity(): NextCombatActionEntity {
-        val nextCombatAction = result.nextCombatAction
-        val nextActionEntityWithUpdatedTeleport =
-            getUpdatedTeleportCombatActionOrNull(nextCombatAction = nextCombatAction)
-
-        return nextActionEntityWithUpdatedTeleport ?: nextCombatAction.toEntity()
-    }
 }

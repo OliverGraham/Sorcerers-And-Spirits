@@ -56,7 +56,6 @@ import com.linklabs.sorcerersandspirits.ui.screens.arena.model.toUpdatedScreenSt
 import com.linklabs.sorcerersandspirits.ui.screens.arena.viewmodel.handlers.ArenaMatchCombatQueue
 import com.linklabs.sorcerersandspirits.ui.screens.arena.viewmodel.handlers.ChooseCharacterClassHandler
 import com.linklabs.sorcerersandspirits.ui.screens.arena.viewmodel.handlers.CombatHandler
-import com.linklabs.sorcerersandspirits.ui.screens.arena.viewmodel.handlers.TeleportRollsArguments
 import com.linklabs.sorcerersandspirits.ui.uistate.UiState
 import com.linklabs.sorcerersandspirits.ui.uistate.getLoadedStateOrNull
 import com.linklabs.sorcerersandspirits.ui.uistate.updateLoaded
@@ -115,7 +114,6 @@ class ArenaScreenViewModel(
             playSoundEffect = soundEffectPlayer::play,
             addMessageToScreenState = ::addMessageToScreenState,
             onAnimationsComplete = ::onAnimationsComplete,
-            onTeleportRollOffComplete = ::onTeleportRollOffComplete,
             onHeaderAnimationsComplete = ::onHeaderAnimationsComplete,
             finishMatch = ::finishMatch,
         )
@@ -570,12 +568,6 @@ class ArenaScreenViewModel(
                 currentScreenState = screenState,
                 arenaMatchCombatUpdate = arenaMatchCombatUpdate,
             )
-        }
-    }
-
-    private fun onTeleportRollOffComplete(teleportRollsArguments: TeleportRollsArguments) {
-        viewModelScope.launch {
-            combatHandler.resolveTeleportRollOff(teleportRollsArguments = teleportRollsArguments)
         }
     }
 
